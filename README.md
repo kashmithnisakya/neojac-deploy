@@ -42,12 +42,12 @@ tool knows its name and never its values.
 
 ## Quick start, on your own machine
 
-**1. Clone this repository beside your project, then add the library and a target to your project's
-`jac.toml`.** `app` is the app's name in your `archwire.jac`:
+**1. Add the library and a target to your project's `jac.toml`.** `app` is the app's name in your
+`archwire.jac`:
 
 ```toml
 [packages]
-kubedeploy = { path = "../neojac-deploy" }
+kubedeploy = { git = "https://github.com/kashmithnisakya/neojac-deploy", rev = "v0.1.0" }
 
 [tool.deploy]
 app = "web"
@@ -87,17 +87,18 @@ graph spaces {
 }
 ```
 
-**4. Make the local cluster once, then deploy:**
+**4. Install the library and make the local cluster, once each, then deploy:**
 
 ```sh
+neojac install
 neojac run deploy -- local
 neojac run deploy -- up local
 ```
 
 `up` ends by printing the command that opens the app at `http://127.0.0.1:8080`.
 
-[`examples/shop`](examples/shop) is a whole project set up this way. It also reads a Secret, so make that
-first, as [below](#what-your-app-reads).
+[`examples/shop`](examples/shop) is a whole project set up this way. It names the library by `path`, since
+both are in this repository. It also reads a Secret, so make that first, as [below](#what-your-app-reads).
 
 ## Commands
 
