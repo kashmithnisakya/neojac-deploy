@@ -2,11 +2,10 @@
 name = "shop"
 
 [packages]
-kubedeploy = { path = "../.." }
+kubedeploy = { git = "https://github.com/kashmithnisakya/neojac-deploy", rev = "v0.1.0" }
 
 [tool.deploy]
 app = "web"
-secret = "shop-env"
 
 [tool.deploy.local]
 context = "kind-neojac"
@@ -16,4 +15,5 @@ image = "localhost:5001/shop"
 [tool.deploy.prod]
 context = "my-cluster"
 image = "ghcr.io/acme/shop"
+secret = "shop-env"
 pull_secret = "regcred"
