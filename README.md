@@ -5,10 +5,12 @@ Puts a [neojac](https://github.com/jaseci-labs/neojac) app on Kubernetes with on
 ![An animation of a deploy: neojac builds your app into a program, Docker makes an image of it and pushes it to the registry, kubectl applies the Kubernetes objects to the cluster, and the pod pulls the image, gets its Secret and its volume, and runs. A browser then reaches it through the Service.](docs/images/how-it-works.gif)
 
 > **New, version 0.1.** It runs one pod of an app. Tested on a local cluster, not yet on a cloud one.
+> A community project, not part of neojac.
 
 ## Quick start
 
-You need neojac 0.6.12 or later, Docker, `kubectl` and [`kind`](https://kind.sigs.k8s.io).
+You need neojac 0.6.12 or later, Docker and `kubectl`, and [`kind`](https://kind.sigs.k8s.io) for the local
+cluster.
 
 **1. `jac.toml`**
 
@@ -58,7 +60,7 @@ graph spaces {
 ```sh
 neojac install
 neojac run deploy -- local       # once: a cluster and a registry in Docker
-neojac run deploy -- up local
+neojac run deploy -- up local    # ends with the command that opens the app
 ```
 
 The whole project is in [`examples/shop`](examples/shop).
