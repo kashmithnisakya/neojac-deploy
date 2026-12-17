@@ -6,3 +6,4 @@ neojac = "0.6.12"
 
 [test]
 directories = ["."]
+exclude = ["examples/*"]
