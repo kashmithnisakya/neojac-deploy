@@ -1,0 +1,8 @@
+[project]
+name = "kubedeploy"
+kind = "library"
+version = "0.1.0"
+neojac = "0.6.12"
+
+[test]
+directories = ["."]

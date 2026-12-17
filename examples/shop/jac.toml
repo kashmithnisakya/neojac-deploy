@@ -1,0 +1,19 @@
+[project]
+name = "shop"
+
+[packages]
+kubedeploy = { path = "../.." }
+
+[tool.deploy]
+app = "web"
+secret = "shop-env"
+
+[tool.deploy.local]
+context = "kind-neojac"
+kubeconfig = ".jac/deploy/kubeconfig"
+image = "localhost:5001/shop"
+
+[tool.deploy.prod]
+context = "my-cluster"
+image = "ghcr.io/acme/shop"
+pull_secret = "regcred"
