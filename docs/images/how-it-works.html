@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>How neojac-deploy works</title>
+<!-- Opened alone it plays. With #from,count it draws those frames in a column, to be made into the GIF. -->
+<style>
+body{margin:0;background:#0e161c}
+svg{display:block;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
+.m{font-family:Menlo,Consolas,monospace}
+</style>
+<body><script>
+var W=1200,H=700,FPS=12,HOLD=1.6,STEP=2.3,END=1.2,TOTAL=HOLD+6*STEP+END,FRAMES=Math.round(TOTAL*FPS);
+var C={bg:"#0e161c",zone:"#121d25",panel:"#182630",ink:"#e8f0f4",muted:"#a3b7c3",line:"#3a505e",flow:"#5bb8e2",key:"#f0b04c",ok:"#69c493"};
+var STEPS=[
+ ["Build","neojac build web --target linux-x86_64 --release","neojac makes one Linux program, for the processor of the cluster's nodes."],
+ ["Image","docker build -t ghcr.io/acme/shop:20261217-150200","Ubuntu, CA certificates and the program. Nothing else of the project goes in."],
+ ["Push","docker push ghcr.io/acme/shop:20261217-150200","The image goes to your registry, under a new tag for each deploy."],
+ ["Apply","kubectl --context my-cluster -n shop apply -f app.json","The cluster gets a Deployment, a volume claim and a Service."],
+ ["Start","kubectl --context my-cluster -n shop rollout status deployment/web","The node pulls the image, and the pod gets its Secret and its volume."],
+ ["Ready","web is running","Open it from your machine. If it does not start, the tool says why."]];
+function ease(x){x=Math.max(0,Math.min(1,x));return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2}
+function txt(x,y,s,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.z||19)+'" font-weight="'+(o.w||500)+'" fill="'+(o.c||C.ink)+'" text-anchor="'+(o.a||"middle")+'"'+(o.m?' class="m"':'')+'>'+s+'</text>'}
+function box(x,y,w,h,t,sub,st){ // st: ghost, on, done, key
+  var s=st==="on"?C.flow:st==="ok"?C.ok:st==="key"?C.key:C.line, f=st==="on"?"#17394a":st==="ok"?"#16382b":C.panel, g=st==="ghost";
+  return '<g opacity="'+(g?.38:1)+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" fill="'+(g?"none":f)+'" stroke="'+s+'" stroke-width="'+(st==="on"||st==="ok"?3:2)+'"'+(g?' stroke-dasharray="7 6"':'')+'/>'
+   +txt(x+w/2,y+h/2-5,t,{z:21,w:600})+txt(x+w/2,y+h/2+21,sub,{z:16,c:C.muted,m:1})+'</g>'}
+function pts(p){return p.map(function(q){return q.join(" ")}).join(" L")}
+function at(p,k){var L=[],n=0,i;for(i=1;i<p.length;i++){var d=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);L.push(d);n+=d}
+  var r=k*n;for(i=0;i<L.length;i++){if(r<=L[i]||i===L.length-1){var f=L[i]?r/L[i]:0;return [p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f]}r-=L[i]}}
+function wire(p,state,k,col){ // state: idle, on, done
+  var c=state==="idle"?C.line:(col||C.flow),a=p[p.length-1],b=p[p.length-2],ang=Math.atan2(a[1]-b[1],a[0]-b[0])*180/Math.PI;
+  var s='<path d="M'+pts(p)+'" fill="none" stroke="'+c+'" stroke-width="'+(state==="on"?3.5:2.5)+'"'+(state==="idle"?' opacity=".7"':'')+'/><path d="M0 0L-12 -7V7Z" transform="translate('+a[0]+' '+a[1]+') rotate('+ang+')" fill="'+c+'"/>';
+  if(state==="on"&&k>0&&k<1){var q=at(p,k);s+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="9" fill="'+(col||C.flow)+'" stroke="'+C.bg+'" stroke-width="3"/>'}
+  return s}
+function draw(t){
+  var n,k; // n: the step now, 0 to 5; 6 is the finished picture
+  if(t<HOLD||t>=HOLD+6*STEP){n=6;k=1}else{n=Math.floor((t-HOLD)/STEP);k=(t-HOLD)/STEP-n}
+  var go=ease(k/.72),arrived=k>=.72;
+  function w(i,p,col){return wire(p,n<i?"idle":n===i?"on":"done",go,col)}
+  function b(i){return n<i||(n===i&&!arrived)?"ghost":n===i?"on":"done"}
+  var s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><rect width="'+W+'" height="'+H+'" fill="'+C.bg+'"/>';
+  // steps
+  STEPS.forEach(function(e,i){var x=24+i*194,on=n===i,done=n>i;
+    s+='<rect x="'+x+'" y="22" width="182" height="46" rx="23" fill="'+(on?C.flow:done?"#16382b":C.panel)+'" stroke="'+(on?C.flow:done?C.ok:C.line)+'" stroke-width="2"/>'+txt(x+91,52,(i+1)+"  "+e[0],{z:20,w:600,c:on?"#08222f":C.ink})});
+  // zones
+  function zone(x,y,w_,h,t_){return '<rect x="'+x+'" y="'+y+'" width="'+w_+'" height="'+h+'" rx="12" fill="'+C.zone+'" stroke="'+C.line+'" stroke-width="1.5"/>'+txt(x+18,y+31,t_,{a:"start",z:19,w:600,c:C.muted})}
+  s+=zone(24,96,352,484,"Your machine")+zone(440,296,220,160,"Registry")+zone(724,206,452,374,"Kubernetes cluster");
+  s+=txt(674,136,"You run one command",{z:19,c:C.muted})+txt(674,168,"neojac run deploy -- up prod",{z:21,m:1});
+  // wires
+  s+=w(0,[[200,212],[200,244]])+w(1,[[200,320],[200,352]])+w(2,[[330,392],[458,392]])
+    +w(3,[[330,512],[724,512]])+txt(550,540,"kubectl apply",{z:16,m:1,c:n===3?C.flow:C.muted})
+    +w(4,[[642,392],[752,392]])+txt(692,378,"pull",{z:16,m:1,c:n===4?C.flow:C.muted})+w(4,[[848,322],[848,352]],C.key)+w(4,[[848,498],[848,434]])
+    +w(5,[[1062,170],[1062,352]],C.ok)+w(5,[[970,392],[942,392]],C.ok)
+    +txt(1048,192,"port-forward",{z:16,m:1,a:"end",c:n===5?C.ok:C.muted});
+  // machine
+  s+=box(70,140,260,72,"Your app","jac.toml, *.jac",n===0&&!arrived?"on":"done")
+    +box(70,246,260,74,"Program","one Linux file",b(0))
+    +box(70,354,260,76,"Image","shop:20261217-150200",b(1))
+    +box(70,474,260,76,"Kubernetes objects","app.json",n===3&&!arrived?"on":n>=1||arrived?"done":"ghost");
+  // registry, cluster
+  s+=box(460,354,182,76,"Image","ghcr.io/acme",b(2));
+  s+=box(754,250,188,72,"Secret","you make it once","key");
+  var pod=n<3||(n===3&&!arrived)?"ghost":n===3?"on":n===4?"on":"ok";
+  s+=box(754,354,188,80,"Pod web",n<4?"waiting":n===4?"starting":"running",pod);
+  s+=box(754,498,188,66,"Volume","/data",b(3))+box(972,354,180,80,"Service","port 80",n===5&&arrived||n===6?"ok":b(3));
+  s+=box(972,98,180,72,"Browser","127.0.0.1:8080",n===5||n===6?"ok":"done");
+  // words
+  var e=STEPS[Math.min(n,5)];
+  s+='<rect x="0" y="600" width="'+W+'" height="100" fill="#0a1015"/>'+txt(28,642,(n>=5?"":"$ ")+e[1],{a:"start",z:21,m:1,c:n>=5?C.ok:C.flow})+txt(28,676,e[2],{a:"start",z:20,c:C.ink});
+  return s+'</svg>'}
+var h=location.hash.slice(1).split(",").map(Number);
+if(h.length===2){var out="";for(var i=h[0];i<Math.min(h[0]+h[1],FRAMES);i++)out+=draw(i/FPS);document.body.innerHTML=out;document.title=FRAMES}
+else{var d=document.createElement("div");document.body.appendChild(d);var t0=performance.now();(function f(){d.innerHTML=draw(((performance.now()-t0)/1000)%TOTAL);requestAnimationFrame(f)})()}
+</script></body>

@@ -15,6 +15,22 @@ the cluster, and waits until the app runs. If the app does not start, it says wh
 >
 > This is a community project. It is not part of neojac.
 
+## How it works
+
+![An animation of a deploy: neojac builds your app into a program, Docker makes an image of it and pushes it to the registry, kubectl applies the Kubernetes objects to the cluster, and the pod pulls the image, gets its Secret and its volume, and runs. A browser then reaches it through the Service.](docs/images/how-it-works.gif)
+
+| Step | What runs | What comes out |
+|---|---|---|
+| 1. Build | `neojac build` | One Linux program, for the processor of the cluster's nodes |
+| 2. Image | `docker build` | Ubuntu, CA certificates and the program. Nothing else of the project goes in |
+| 3. Push | `docker push` | The image in your registry, under a new tag for each deploy |
+| 4. Apply | `kubectl apply` | A Deployment, a volume claim and a Service in the cluster |
+| 5. Start | `kubectl rollout status` | A pod that has pulled the image, and has its Secret and its volume |
+| 6. Ready | nothing more | The command that opens the app from your machine, or the reason it did not start |
+
+The Secret, in amber, is yours to make, once, and only [if your app reads one](#what-your-app-reads). The
+tool knows its name and never its values.
+
 ## What you need
 
 | Program | For | Needed by |
